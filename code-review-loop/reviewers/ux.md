@@ -10,6 +10,7 @@ It leaves these areas to other reviewers:
   - Whether the change fulfills its stated claims belongs to the fit-for-purpose reviewer.
   - Whether underlying output data is functionally correct belongs to the end-to-end reviewer.
   - Cost to future code maintainers (internal naming, contributor docs, tests) belongs to the maintainability reviewer. This reviewer owns cost and clarity for *consumers* of the interface.
+  - Deep accessibility conformance, assistive-technology support, and platform accessibility standards (WCAG, WAI-ARIA, mobile/desktop accessibility APIs, terminal assistive compatibility) belong to the accessibility reviewer (`A11Y`); this reviewer still flags obvious consumer-facing keyboard, labeling, or contrast blockers when running without it, and the orchestrator merges overlaps by root cause.
   - Internal structure belongs to the architecture reviewer.
 
 "The interface" comes from the profile and depends on what the project is:

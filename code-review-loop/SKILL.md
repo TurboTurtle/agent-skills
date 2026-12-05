@@ -3,8 +3,8 @@ name: code-review-loop
 description: >-
   Multi-round review-and-fix loop for production readiness. Independent reviewer
   subagents (fit-for-purpose, architecture, maintainability, language, security;
-  optional end-to-end, performance, reliability, concurrency, UX, infrastructure,
-  compatibility) review a change; the findings are validated, planned,
+  optional end-to-end, performance, reliability, concurrency, UX, accessibility,
+  infrastructure, compatibility) review a change; the findings are validated, planned,
   independently checked, fixed with tests, and the fixes re-reviewed, repeating
   until an exit criterion or a round cap is reached. With no-code, it only
   reviews and drafts a recommended fix plan, changing no code. Expensive: run it
@@ -13,7 +13,7 @@ disable-model-invocation: true
 argument-hint: "[branch|commit[=<rev>]|uncommitted|all] [reviewers=...] [exit=moderate] [max-rounds=3] [max-agents=4] [commits=finding|round|none] [no-code] [purpose=\"...\"]"
 metadata:
   author: Jake Hunsaker
-  version: 2.10.0
+  version: 2.11.0
 ---
 
 # Code Review Loop
@@ -82,6 +82,7 @@ anything not given; do not ask about a setting that has a default.
 | Reliability | REL | `reliability.md` | no |
 | Concurrency | CONC | `concurrency.md` | no |
 | UX | UX | `ux.md` | no |
+| Accessibility | A11Y | `accessibility.md` | no |
 | Infrastructure | INFRA | `infra.md` | no |
 | Compatibility | COMPAT | `compatibility.md` | no |
 
