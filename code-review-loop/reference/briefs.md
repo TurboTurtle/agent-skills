@@ -27,7 +27,7 @@ scratch directory, and this brief.
 > - Does it fix the root cause rather than the symptom in the finding's
 >   scenario?
 > - Is it the smallest change that does, and does it stay in the scope of the
->   change under review?
+>   change under review (including any **Target paths** in the project profile)?
 > - What else does it affect? Check the callers and anything sharing the state
 >   it changes.
 > - Will the proposed test fail without the fix and pass with it, and does it

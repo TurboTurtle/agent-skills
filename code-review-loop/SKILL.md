@@ -10,10 +10,10 @@ description: >-
   reviews and drafts a recommended fix plan, changing no code. Expensive: run it
   only when the user explicitly asks for a review/fix loop or review plan.
 disable-model-invocation: true
-argument-hint: "[branch|commit[=<rev>]|uncommitted|all] [reviewers=...] [exit=moderate] [max-rounds=3] [max-agents=4] [commits=finding|round|none] [no-code] [purpose=\"...\"]"
+argument-hint: "[branch|commit[=<rev>]|uncommitted|all] [paths=...] [reviewers=...] [exit=moderate] [max-rounds=3] [max-agents=4] [commits=finding|round|none] [no-code] [purpose=\"...\"] [context=\"...\"]"
 metadata:
   author: Jake Hunsaker
-  version: 2.11.0
+  version: 2.12.0
 ---
 
 # Code Review Loop
@@ -59,6 +59,7 @@ anything not given; do not ask about a setting that has a default.
 | Setting | Values | Default |
 |---|---|---|
 | scope | `commit` (latest commit) or `commit=<rev>` (that commit), `branch` (commits on this branch not on the default branch), `uncommitted` (working tree and index against `HEAD`), `all` (whole codebase at `HEAD`) | `branch` |
+| paths | comma-separated repository-relative paths, directories, or globs restricting the review to a subset of the scope (e.g. `paths=src/foo/bar,tests/foo`) | none: everything in the chosen scope |
 | reviewers | `defaults`, `all`, a list of short names, `+NAME` to add, `-NAME` to drop, or a free-text area for a custom reviewer | `defaults` |
 | exit | the lowest severity that blocks exit: `critical`, `major`, `moderate`, `minor` | `moderate` |
 | max-rounds | a positive integer | `3` |
@@ -66,6 +67,7 @@ anything not given; do not ask about a setting that has a default.
 | commits | `finding` (one commit per fix), `round` (one commit per round), `none` (leave fixes uncommitted) | `finding`; forced to `none` for scope `uncommitted` |
 | budget | allowed performance regression on typical workloads, in percent | `5` |
 | purpose | free text: what the change is meant to do, in the user's words | none: taken from the sources in setup step 6 |
+| context | free text: additional user instructions, focus areas, or constraints passed verbatim to every reviewer (also taken from trailing free-text instructions in the invocation) | none |
 | no-code | `on`/`true` (a bare `no-code` means on), `off`/`false`: review and plan only, see below | `off` |
 
 ### Reviewers
@@ -139,6 +141,25 @@ For a custom reviewer, write its brief from `reviewers/_custom.md` once, save it
 in the change directory as `reviewer-<SHORT>.md`, and use that same file in
 every round and every later run.
 
+Reading `paths` and `context`:
+
+- **`paths`** restricts any scope to specific repository-relative files,
+  directories, or globs, separated by commas with no spaces
+  (`paths=pkg/foo,pkg/bar` or `paths=src/foo/**`). Normalize each entry
+  relative to the repository root (strip leading `./` and trailing `/`),
+  deduplicate, and sort lexicographically for the canonical path list. With
+  `all`, reviewers audit the full code under those paths at `HEAD`; with
+  `branch`, `commit`, or `uncommitted`, they audit only the changes under those
+  paths.
+- **`context`** accepts `context="..."` or unparsed trailing free-text
+  instructions from the user's invocation (for example, focus areas, deployment
+  assumptions, or things intentionally excluded). Always quote it verbatim—never
+  paraphrase, interpret, or add your own expectations. If the user names a
+  package or subsystem in prose without passing `paths=` (such as "focus on the
+  `foo.bar` package, not the entire codebase"), resolve it to concrete
+  repository-relative `paths` during setup (asking in step 4 if ambiguous) and
+  still keep any remaining focus or constraint nuance verbatim in `context`.
+
 ## Changes, runs and rounds
 
 Everything about one change under review lives in its **change directory**,
@@ -152,6 +173,15 @@ change begins at Round 4, with every earlier decision still in force.
 | `branch`, `uncommitted` | the current branch name as is (`feature/login` gives `.review-loop/feature/login/`); on a detached `HEAD`, `detached-<full SHA of HEAD>` |
 | `commit` | the full SHA of the commit under review |
 | `all` | `all@<branch>`, or `all@detached-<full SHA>`; `all` outside a git repository |
+
+When `paths` is set, append `--<slug>-<hash8>` to the key above: `<slug>` is
+the first path in the canonical sorted list with `/` and non-alphanumeric
+characters replaced by `-` (truncated to 32 characters, trimmed of leading and
+trailing `-`), and `<hash8>` is the first 8 hex characters of the SHA-256 of
+the comma-joined canonical sorted `paths` list (for example,
+`all@main--src-foo-bar-3a7f91c2`). This keeps separate path-scoped reviews in
+distinct ledgers while staying deterministic across runs with the same `paths`.
+`context` does not change the key.
 
 Branch names nest as directories. Git can't hold both `feature` and
 `feature/login` as branches, so two branches never share a directory.
@@ -182,6 +212,11 @@ continue across runs.
      aren't fix commits, say so in step 9.
    - If scope is `branch` and `BASE` equals `HEAD`, there is nothing to review:
      say so and stop, or offer `uncommitted` if the tree is dirty.
+   - If `paths` is set, verify that the entries resolve cleanly in the
+     repository: if a prose package/module reference is ambiguous, ask in step
+     4; if a path or glob matches no files in the chosen scope (no files at
+     `HEAD` for `all`, or no changed files in a diff scope), say so and stop
+     rather than falling back to the whole repository.
    - If the working tree is dirty and scope is not `uncommitted`, you need a
      decision (step 4). The options: stash the changes for the run (only with
      consent; restore them at the end), review them too (scope becomes
@@ -222,31 +257,38 @@ continue across runs.
    `reference/documents.md`): what the project is and who uses it, how it is
    built, tested and run, what its output is, supported runtimes, languages in
    scope, configured tools, design and contributor docs, project rules, trust
-   boundaries, the performance budget, and the stated purpose. Facts only: no judgments about the
+   boundaries, the performance budget, target paths (if `paths` is set), user
+   context (if `context` is set), and the stated purpose. When `paths` is set,
+   profile the target paths in the context of the repository (their own
+   languages, entry points, trust boundaries, and targeted build/test commands
+   alongside the repo's build/test setup). Facts only: no judgments about the
    code's quality and no known or suspected problems. Every reviewer receives
-   it. For the stated purpose, quote, don't summarize: the `purpose` setting or
-   the user's own words when invoking the skill, then the sources the
-   fit-for-purpose reviewer (FFP) reads (the range's commit messages, linked issues or design notes
-   in the repository, changelog entries, the README's statement of what the
-   project is for), each with where it came from. Don't read pull requests or
-   issues from a code host. Never add your own account of what the change is
-   for. If no `purpose` was given and the repository sources don't clearly
-   state what the change is for (for example, terse commits like "wip"), note
-   that in step 9 so the user knows FFP will infer purpose from the diff at
-   lower confidence (or can supply `purpose="..."` on the next run). On a later
-   run, check each fact again, since the work since then may have changed them.
-7. **Run the test suite at `START`** and record which tests already fail, so a
-   fix is never blamed for them.
+   it. For **User context** and **Stated purpose**, quote, don't summarize:
+   quote `context` verbatim (or `"none"`), and for **Stated purpose** quote the
+   `purpose` setting or the user's own words when invoking the skill, then the
+   sources the fit-for-purpose reviewer (FFP) reads (the range's commit messages,
+   linked issues or design notes in the repository, changelog entries, the
+   README's statement of what the project is for), each with where it came
+   from. Don't read pull requests or issues from a code host. Never add your
+   own account of what the change is for. If no `purpose` was given and the
+   repository sources don't clearly state what the change is for (for example,
+   terse commits like "wip"), note that in step 9 so the user knows FFP will
+   infer purpose from the diff at lower confidence (or can supply
+   `purpose="..."` on the next run). On a later run, check each fact again,
+   since the work since then may have changed them.
+7. **Run the test suite at `START`** (or the target paths' test suite when
+   `paths` is set and tests are cleanly separable, noting which suite ran) and
+   record which tests already fail, so a fix is never blamed for them.
 8. **Update the ledger** (`ledger.md`, or create it): add a row for this run
-   with its settings, `BASE`, `START`, scratch root and first round, and set
-   the status to `in-progress`.
+   with its settings (including `paths` and `context` when set), `BASE`,
+   `START`, scratch root and first round, and set the status to `in-progress`.
 9. **Tell the user** in a short block: the change directory, the scope
-   (`BASE..START`), the round this run starts at, how many decisions from
-   earlier runs are carried over (and which still need the user), the
-   reviewers, the exit criterion, max rounds, max concurrent agents
-   (`max-agents`), the commit policy, and that each round launches about twice
-   as many agents as there are reviewers, plus the checks. Then begin the first
-   round of the run without waiting.
+   (`BASE..START`, plus resolved `paths` and `context` if set), the round this
+   run starts at, how many decisions from earlier runs are carried over (and
+   which still need the user), the reviewers, the exit criterion, max rounds,
+   max concurrent agents (`max-agents`), the commit policy, and that each round
+   launches about twice as many agents as there are reviewers, plus the checks.
+   Then begin the first round of the run without waiting.
 
 ## Briefing a reviewer
 
@@ -257,7 +299,9 @@ Every reviewer prompt contains exactly these parts, in this order:
 3. a header: reviewer short name, mode (`full` or `bounded`), round number,
    the next free finding ID for this reviewer in this round, the scope to
    review (`BASE..HEAD` with both SHAs, the working tree against `HEAD`, or the
-   whole tree), the commit policy and which export to use — committed `HEAD`
+   whole tree), the target paths (`paths=...` resolved relative to the
+   repository root, or `all paths in scope`), the commit policy and which
+   export to use — committed `HEAD`
    for `no-code` runs (outside scope `uncommitted`), for Round 1 of any
    non-`uncommitted` scope (including when dirty changes were kept out of the
    review), and whenever `commits` is `finding` or `round`; the working tree
@@ -266,11 +310,12 @@ Every reviewer prompt contains exactly these parts, in this order:
    the repository, the reviewer's scratch directory, the report file it must
    write, its progress checkpoint (`rounds/round-NN/progress/<agent>.md`, named
    like its report), and, for LANG, `SKILL_DIR/languages/` (plus the specific
-   language ID if splitting polyglot changes: when a change touches more than
-   one language that has a file in `SKILL_DIR/languages/`, launch one LANG
-   subagent per language, named `LANG-<ID>`, so one subagent isn't overloaded
-   with multiple language files); when an earlier agent with the same brief was
-   interrupted, also the line `Resume from checkpoint: <path>`;
+   language ID if splitting polyglot changes: when the scope—restricted to
+   `paths`, if set—touches more than one language that has a file in
+   `SKILL_DIR/languages/`, launch one LANG subagent per language, named
+   `LANG-<ID>`, so one subagent isn't overloaded with multiple language files);
+   when an earlier agent with the same brief was interrupted, also the line
+   `Resume from checkpoint: <path>`;
 4. the contents of `profile.md`;
 5. the ledger's decisions: every finding already fixed, rejected, deferred or
    awaiting a decision, with ID, one-line claim, status and reason, and the
@@ -398,14 +443,15 @@ the `exit` setting. The first bullet that matches applies.
   silently dropped or fixed out of scope. Pre-existing findings do not count
   toward the exit criterion.
 - **Critical:** fix now. Only the user can defer one. If the fix is out of
-  scope (a redesign, a change of contract), mark it `needs-decision` with your
-  recommendation.
+  scope (a redesign, a change of contract, or edits outside `paths` when
+  `paths` is set), mark it `needs-decision` with your recommendation.
 - **Major:** fix now when `exit` is `major` or lower; when `exit=critical`,
   mark it `needs-decision` with your recommendation (only the user can defer a
-  Major). If the fix is out of scope, mark it `needs-decision`.
+  Major). If the fix is out of scope (including requiring edits outside `paths`
+  when `paths` is set), mark it `needs-decision`.
 - **Moderate and other findings at or above the threshold:** fix now, unless the
-  fix is large or outside the review's scope; then mark it `needs-decision`
-  with your reason.
+  fix is large or outside the review's scope (or outside `paths` when `paths`
+  is set); then mark it `needs-decision` with your reason.
 - **Below the threshold:** fix if small and low-risk; otherwise mark it
   `deferred` with your reason.
 

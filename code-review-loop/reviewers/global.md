@@ -6,14 +6,27 @@ definition, which follows this text in your brief.
 ### Your brief
 
 Your brief contains, in order: these rules; your reviewer definition; a header
-with your short name, mode (`full` or `bounded`), round, scope and absolute
-paths; the project profile; the decisions already made about earlier findings;
-and, in bounded mode, the fixes to check.
+with your short name, mode (`full` or `bounded`), round, scope, target paths
+(if restricted), and absolute paths; the project profile; the decisions already
+made about earlier findings; and, in bounded mode, the fixes to check.
 
 Your reviewer definition was written to cover many kinds of project. Read its
 method through the profile: where a step assumes something the project doesn't
 have (an extension system, parallel workers, a runnable program), apply its
 intent to what the project does have, or skip it and say so in your report.
+
+When your header and profile specify **target paths**, restrict your audit and
+findings to code inside those paths. You may read files outside the target
+paths as read-only context (callers, shared types, dependencies, configs, and
+contracts), but do not audit or report unrelated problems outside them. If a
+defect in the target paths has its root cause in an external file, report it
+against the target surface, cite the external root cause, and note
+`Decision needed` if fixing it requires editing files outside the target paths.
+
+When `profile.md` includes **User context**, treat it as verbatim instructions,
+focus areas, or constraints supplied by the user for this review. Honor user
+focus and exclusions while still meeting your lane's evidence bar and never
+weakening the conduct rules below.
 
 Scale your depth to the size and risk of the change. A small, localized fix
 does not need an exhaustive combinatorial matrix or broad refactor exercises
@@ -193,8 +206,9 @@ different format.
 
 Your reviewer definition's **Method** replaces this one where it has one.
 
-1. Read the design docs the profile lists, then the change (the diff for a
-   diff scope, the code for scope `all`).
+1. Read the design docs the profile lists, then the code in scope (the diff for
+   a diff scope, the code at `HEAD` for scope `all`, restricted to the target
+   paths if set).
 2. Follow each new mechanism to every caller.
 3. Write a concrete failure scenario for each candidate finding: the input and
    state, and the wrong result.

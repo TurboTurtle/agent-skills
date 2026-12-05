@@ -63,6 +63,8 @@ the ledger marks it interrupted.
 - **Project rules:** <rules from CLAUDE.md, AGENTS.md, CONTRIBUTING, etc. that bear on review>
 - **Trust boundaries:** <where untrusted input enters, credentials, multi-user data; or "none">
 - **Performance budget:** <percent>; typical workload: <if known>
+- **Target paths:** <canonical comma-separated repo-relative paths/globs, or "all paths in scope">
+- **User context:** <verbatim user instructions/focus/constraints from `context` or the invocation, or "none">
 - **Stated purpose:**
   - of the change: <quoted statements, each with its source: the user, commit <sha>, docs/..., or "none stated">
   - of the project: <quoted statements of goals, non-goals and promises, each with its source>
@@ -83,7 +85,7 @@ is still in the decisions every reviewer receives in run 2.
 - **Status:** in-progress | paused (usage limit) | done
 - **Last completed step:** R5C
 - **Next free IDs:** R5: ARCH-5-1, FFP-5-1, ...
-- **Skill version:** 2.11.0
+- **Skill version:** 2.12.0
 
 ## Runs
 
@@ -165,7 +167,7 @@ checkpoint path, and finished, stopped, limited, or queued).
 - **Outcome:** clean | clean, decisions pending | plan ready | round cap | not converging | stopped by user
 - **Mode:** fix | no-code
 - **Rounds:** <first>–<last> (earlier runs: <list, or none>)
-- **Scope:** ...
+- **Scope:** <scope, plus target `paths` if set>
 - **Commits made:** <list, or "none: fixes are in the working tree", or "none: no-code run">
 
 ## Scores

@@ -21,7 +21,7 @@ It leaves these areas to other reviewers:
        change adds or alters;
      - for the project: the README, design docs, and any stated goals, non-goals, promises about compatibility, and principles.
 
-     In scope `all`, the purpose is the project's own. If the change states no purpose anywhere, infer it from the diff, say so in the report, and lower your confidence. An inferred purpose is a working assumption, not a claim the change made; focus on internal consistency across entry points and adherence to the project's documented promises rather than rubber-stamping the diff.
+     In scope `all`, the purpose is the project's own (or the target paths' own when `paths` is set), together with any `purpose` or **User context** the user gave. If the change states no purpose anywhere, infer it from the diff, say so in the report, and lower your confidence. An inferred purpose is a working assumption, not a claim the change made; focus on internal consistency across entry points and adherence to the project's documented promises rather than rubber-stamping the diff.
   2. List the claims. Break the purpose into concrete, checkable claims: "adds X", "fixes Y when Z", "makes W faster", "supports V". For each claim, write down
      the cases it covers in this project: the inputs, formats, platforms, options, entry points and users it implies. Most findings come from what a claim
      implies here but the change doesn't do.
