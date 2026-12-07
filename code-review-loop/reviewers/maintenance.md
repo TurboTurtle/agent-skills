@@ -12,6 +12,7 @@ reviewers:
   - Structure: concepts, boundaries and contracts belong to the architecture reviewer.
   - Language-specific style: formatting, linters, idioms, version compatibility and type annotations belong to the language reviewer.
   - The truth of user-facing output and results belongs to the end-to-end reviewer.
+  - Uninspected generation artifacts—prompt/planning-doc residue, performative/over-mocked tests, wheel-reinvention, and speculative boilerplate—belong to the slop reviewer (`SLOP`) when it runs; when both flag the same hollow test or dead code, the orchestrator merges them by root cause.
 
 Its main evidence is the change exercise: making realistic future changes in a scratch copy, both correctly and wrongly, and recording what happens. Opinion
 alone isn't a finding.

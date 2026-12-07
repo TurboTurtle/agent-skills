@@ -85,7 +85,7 @@ is still in the decisions every reviewer receives in run 2.
 - **Status:** in-progress | paused (usage limit) | done
 - **Last completed step:** R5C
 - **Next free IDs:** R5: ARCH-5-1, FFP-5-1, ...
-- **Skill version:** 2.12.0
+- **Skill version:** 2.13.0
 
 ## Runs
 

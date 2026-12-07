@@ -4,7 +4,7 @@ description: >-
   Multi-round review-and-fix loop for production readiness. Independent reviewer
   subagents (fit-for-purpose, architecture, maintainability, language, security;
   optional end-to-end, performance, reliability, concurrency, UX, accessibility,
-  infrastructure, compatibility) review a change; the findings are validated, planned,
+  infrastructure, compatibility, slop) review a change; the findings are validated, planned,
   independently checked, fixed with tests, and the fixes re-reviewed, repeating
   until an exit criterion or a round cap is reached. With no-code, it only
   reviews and drafts a recommended fix plan, changing no code. Expensive: run it
@@ -13,7 +13,7 @@ disable-model-invocation: true
 argument-hint: "[branch|commit[=<rev>]|uncommitted|all] [paths=...] [reviewers=...] [exit=moderate] [max-rounds=3] [max-agents=4] [commits=finding|round|none] [no-code] [purpose=\"...\"] [context=\"...\"]"
 metadata:
   author: Jake Hunsaker
-  version: 2.12.0
+  version: 2.13.0
 ---
 
 # Code Review Loop
@@ -87,6 +87,7 @@ anything not given; do not ask about a setting that has a default.
 | Accessibility | A11Y | `accessibility.md` | no |
 | Infrastructure | INFRA | `infra.md` | no |
 | Compatibility | COMPAT | `compatibility.md` | no |
+| Slop | SLOP | `slop.md` | no |
 
 ### No-code mode
 
