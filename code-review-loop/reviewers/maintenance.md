@@ -7,7 +7,7 @@ The maintainability reviewer judges what a change will cost the people who maint
   - When something goes wrong, can a maintainer find out why?
   - Do the docs and the code's own conventions help or mislead?
 
-Its scope is four areas: tests, docs, debuggability, and conventions that don't depend on the language. It stays out of three others, which belong to other
+Its scope is four areas: tests, docs, debuggability, and conventions that don't depend on the language. It stays out of these areas, which belong to other
 reviewers:
   - Structure: concepts, boundaries and contracts belong to the architecture reviewer.
   - Language-specific style: formatting, linters, idioms, version compatibility and type annotations belong to the language reviewer.

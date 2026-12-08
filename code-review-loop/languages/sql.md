@@ -167,9 +167,22 @@ run_sql() {
     else
         python3 - "$1" <<'PY'
 import sqlite3, sys
-conn = sqlite3.connect(':memory:')
+conn = sqlite3.connect(':memory:', isolation_level=None)
 cur = conn.cursor()
-cur.executescript(sys.argv[1])
+def exec_stmt(stmt):
+    stmt = stmt.strip()
+    if stmt:
+        cur.execute(stmt)
+        if cur.description:
+            for row in cur:
+                print('|'.join('' if v is None else str(v) for v in row))
+buf = ''
+for part in sys.argv[1].split(';'):
+    buf = f'{buf};{part}' if buf else part
+    if sqlite3.complete_statement(buf + ';'):
+        exec_stmt(buf)
+        buf = ''
+exec_stmt(buf)
 PY
     fi
 }
